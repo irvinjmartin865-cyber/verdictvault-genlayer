@@ -91,7 +91,7 @@ import { createClient, createAccount } from "https://esm.sh/genlayer-js";
 import { studionet } from "https://esm.sh/genlayer-js/chains";
 
 // Address of the deployed VerdictVault contract on Studionet.
-const CONTRACT_ADDRESS = "";
+const CONTRACT_ADDRESS = "0xff139118a62fEB9F9ab4a0657c6f4D9efe5A5972";
 const RAW_CONTRACT = "https://raw.githubusercontent.com/irvinjmartin865-cyber/verdictvault-genlayer/main/contracts/verdict_vault.py";
 const ACCEPTED = "ACCEPTED";
 
@@ -168,7 +168,7 @@ $("resolve").onclick = async () => {
     log("Funding session account…");
     await fund();
     log("Submitting claim. Validators are fetching the evidence and judging…");
-    const estimate = await (client.estimateTransactionFeesForWrite ? client.estimateTransactionFeesForWrite() : client.estimateTransactionFees()); const hash = await client.writeContract({ address: contractAddress, functionName: "resolve_claim", args: [claim, evidence], value: 0n, fees: { distribution: estimate.distribution, feeValue: estimate.feeValue } });
+    const estimate = await client.estimateTransactionFees(); const hash = await client.writeContract({ address: contractAddress, functionName: "resolve_claim", args: [claim, evidence], value: 0n, fees: { distribution: estimate.distribution, feeValue: estimate.feeValue } });
     log("Transaction: " + hash + " | Waiting for validator consensus…");
     await client.waitForTransactionReceipt({ hash, status: ACCEPTED });
     log("Verdict accepted. Transaction: " + hash);
