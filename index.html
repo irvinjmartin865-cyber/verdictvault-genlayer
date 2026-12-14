@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VerdictVault — evidence-backed claim resolution on GenLayer</title>
+<meta name="description" content="Submit a claim and a public evidence URL. GenLayer validators fetch the page, judge the claim, and store an append-only verdict on-chain.">
+<style>
+  :root{color-scheme:dark;--bg:#0b0f17;--panel:#121a29;--line:#24314a;--text:#e8eefc;--muted:#9db0d1;--accent:#7c5cff;--good:#2fbf71;--bad:#ff5c7a;--warn:#ffb020}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1e5c 0,transparent 60%),var(--bg);color:var(--text)}
+  main{max-width:980px;margin:0 auto;padding:40px 20px 70px} a{color:#b7a6ff}
+  .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--muted);font-size:13px}
+  h1{font-size:clamp(38px,6vw,64px);line-height:1.02;margin:18px 0 14px} .lede{font-size:19px;color:var(--muted);max-width:760px;line-height:1.55}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px} @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:rgba(18,26,41,.92);border:1px solid var(--line);border-radius:18px;padding:22px}
+  h2{margin:0 0 14px;font-size:21px} label{display:block;font-weight:650;margin:16px 0 7px}
+  textarea,input{width:100%;background:#0d1422;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit}
+  textarea{min-height:104px;resize:vertical} .hint{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.45}
+  button{background:var(--accent);color:white;border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:750;cursor:pointer;margin-top:18px}
+  button.secondary{background:#1b2740;border:1px solid var(--line)} button:disabled{opacity:.55;cursor:wait}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;font-size:13px;color:var(--muted)}
+  #log{white-space:pre-wrap;background:#0d1422;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:92px;color:#c9d7f5;font-size:14px;line-height:1.5}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px} @media(max-width:760px){.steps{grid-template-columns:1fr}}
+  .step{background:rgba(18,26,41,.75);border:1px solid var(--line);border-radius:16px;padding:18px;color:var(--muted);line-height:1.5} .step b{color:var(--text);display:block;margin-bottom:6px}
+  .verdict{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;background:#0d1422}
+  .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.04em}
+  .SUPPORTED{background:rgba(47,191,113,.16);color:var(--good)} .REFUTED{background:rgba(255,92,122,.16);color:var(--bad)} .UNCLEAR{background:rgba(255,176,32,.16);color:var(--warn)}
+  footer{color:var(--muted);margin-top:34px;line-height:1.6;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">GenLayer · Intelligent Contract · Studionet</span>
+  <h1>VerdictVault</h1>
+  <p class="lede">Submit a factual claim and a public evidence URL. GenLayer validators fetch the page themselves, judge whether the evidence actually supports the claim, and store an append-only verdict on-chain — no trusted fact-checker in the middle.</p>
+
+  <section class="steps" aria-label="How it works">
+    <div class="step"><b>1. Cite evidence</b>You provide a claim (10–500 characters) and one public http(s) evidence page.</div>
+    <div class="step"><b>2. Validators judge</b>The contract fetches the page and an LLM verdict is agreed under GenLayer's comparative equivalence principle.</div>
+    <div class="step"><b>3. Verdict is permanent</b>SUPPORTED, REFUTED or UNCLEAR — with confidence and reasoning — is stored and can never be edited.</div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Resolve a claim</h2>
+      <label for="claim">Claim</label>
+      <textarea id="claim" maxlength="500" placeholder="e.g. GenLayer describes itself as the intelligence layer of the internet."></textarea>
+      <label for="evidence">Evidence URL</label>
+      <input id="evidence" type="url" placeholder="https://example.com/page-that-settles-the-claim">
+      <p class="hint">The evidence page must be public. The contract judges only from that page, not from outside knowledge.</p>
+      <div class="row">
+        <button id="resolve">Resolve claim on-chain</button>
+        <button id="example" class="secondary" type="button">Fill an example</button>
+      </div>
+      <p class="hint">A fresh Studionet account is created in your browser for each session and funded from the Studio faucet. No wallet, no real funds, nothing to install.</p>
+    </section>
+
+    <section class="card">
+      <h2>Contract</h2>
+      <p class="hint">Network</p><p class="mono">GenLayer Studionet (studio.genlayer.com)</p>
+      <p class="hint">VerdictVault contract</p><p class="mono" id="address">Not configured yet — deploy your own copy below.</p>
+      <p class="hint">Your session account</p><p class="mono" id="account">Creating…</p>
+      <div class="row">
+        <button id="deploy" class="secondary" type="button">Deploy your own copy</button>
+        <button id="refresh" class="secondary" type="button">Refresh verdicts</button>
+      </div>
+      <p class="hint">Deploying fetches <a href="contracts/verdict_vault.py">contracts/verdict_vault.py</a> from this repository and deploys it with genlayer-js, so anyone can reproduce the exact contract.</p>
+      <h2 style="margin-top:24px">Status</h2>
+      <div id="log" role="status">Loading genlayer-js…</div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2>Recent verdicts</h2>
+    <div id="recent"><p class="hint">No verdicts loaded yet.</p></div>
+  </section>
+
+  <footer>
+    Source: <a href="https://github.com/irvinjmartin865-cyber/verdictvault-genlayer">github.com/irvinjmartin865-cyber/verdictvault-genlayer</a> ·
+    Contract: <a href="contracts/verdict_vault.py">contracts/verdict_vault.py</a> ·
+    Built on <a href="https://studio.genlayer.com/contracts">GenLayer Studio</a>.<br>
+    Studionet is a test environment: verdicts demonstrate the mechanism and carry no real-world authority or funds.
+  </footer>
+</main>
+
+<script type="module">
+import { createClient, createAccount, chains, TransactionStatus } from "https://esm.sh/genlayer-js";
+
+// Address of the deployed VerdictVault contract on Studionet.
+const CONTRACT_ADDRESS = "";
+const RAW_CONTRACT = "https://raw.githubusercontent.com/irvinjmartin865-cyber/verdictvault-genlayer/main/contracts/verdict_vault.py";
+
+const $ = (id) => document.getElementById(id);
+const log = (msg) => { $("log").textContent = msg; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let contractAddress = CONTRACT_ADDRESS;
+const account = createAccount();
+const client = createClient({ chain: chains.studionet, account });
+$("account").textContent = account.address;
+if (contractAddress) $("address").textContent = contractAddress;
+
+async function fund() {
+  try {
+    await fetch("https://studio.genlayer.com/api", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "sim_fundAccount", params: [account.address, (10n ** 19n).toString()] })
+    });
+  } catch (e) { /* faucet is best-effort; Studionet writes may still succeed */ }
+}
+
+async function loadRecent() {
+  if (!contractAddress) { log("Ready. Deploy your own copy, or configure CONTRACT_ADDRESS in index.html."); return; }
+  try {
+    const raw = await client.readContract({ address: contractAddress, functionName: "get_recent", args: [10] });
+    const records = JSON.parse(typeof raw === "string" ? raw : JSON.stringify(raw));
+    $("recent").innerHTML = records.length ? records.map((r) => `
+      <article class="verdict">
+        <span class="pill ${esc(r.verdict)}">${esc(r.verdict)}</span>
+        <strong> #${esc(r.id)} · ${esc(r.confidence)}% confidence</strong>
+        <p>${esc(r.claim)}</p>
+        <p class="hint">${esc(r.reasoning)}</p>
+        <p class="mono">Evidence: <a href="${esc(r.evidence_url)}">${esc(r.evidence_url)}</a><br>Submitter: ${esc(r.submitter)}</p>
+      </article>`).join("") : '<p class="hint">No verdicts yet. Resolve the first claim.</p>';
+    log("Loaded " + records.length + " verdict(s) from " + contractAddress);
+  } catch (e) { log("Could not load verdicts: " + (e.message || e)); }
+}
+
+$("example").onclick = () => {
+  $("claim").value = "GenLayer describes itself as the intelligence layer of the internet.";
+  $("evidence").value = "https://studio.genlayer.com/contracts";
+};
+
+$("deploy").onclick = async () => {
+  const btn = $("deploy"); btn.disabled = true;
+  try {
+    log("Funding session account and fetching contract source…");
+    await fund();
+    let code;
+    try { code = await (await fetch("contracts/verdict_vault.py")).text(); if (!code.includes("class VerdictVault")) throw new Error("relative fetch failed"); }
+    catch { code = await (await fetch(RAW_CONTRACT)).text(); }
+    log("Deploying VerdictVault to Studionet… this can take a minute.");
+    const hash = await client.deployContract({ code, args: [] });
+    log("Deploy transaction: " + hash + "\nWaiting for acceptance…");
+    const receipt = await client.waitForTransactionReceipt({ hash, status: TransactionStatus.ACCEPTED });
+    contractAddress = receipt?.data?.contract_address || receipt?.data?.contractAddress || "";
+    if (!contractAddress) { log("Deployed, but address not found in receipt:\n" + JSON.stringify(receipt, null, 2).slice(0, 3000)); return; }
+    $("address").textContent = contractAddress;
+    log("Deployed VerdictVault at " + contractAddress + "\nTransaction: " + hash);
+    await loadRecent();
+  } catch (e) { log("Deploy failed: " + (e.message || e)); }
+  finally { btn.disabled = false; }
+};
+
+$("resolve").onclick = async () => {
+  const claim = $("claim").value.trim();
+  const evidence = $("evidence").value.trim();
+  if (!contractAddress) { log("No contract configured yet. Deploy your own copy first."); return; }
+  if (claim.length < 10) { log("Claim must be at least 10 characters."); return; }
+  if (!/^https?:\/\//.test(evidence)) { log("Evidence must be a public http(s) URL."); return; }
+  const btn = $("resolve"); btn.disabled = true;
+  try {
+    log("Funding session account…");
+    await fund();
+    log("Submitting claim. Validators are fetching the evidence and judging…");
+    const hash = await client.writeContract({ address: contractAddress, functionName: "resolve_claim", args: [claim, evidence], value: 0n });
+    log("Transaction: " + hash + "\nWaiting for validator consensus…");
+    await client.waitForTransactionReceipt({ hash, status: TransactionStatus.ACCEPTED });
+    log("Verdict accepted. Transaction: " + hash);
+    await loadRecent();
+  } catch (e) { log("Resolve failed: " + (e.message || e)); }
+  finally { btn.disabled = false; }
+};
+
+$("refresh").onclick = loadRecent;
+loadRecent();
+</script>
+</body>
+</html>
