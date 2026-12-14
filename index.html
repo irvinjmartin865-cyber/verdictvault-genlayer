@@ -145,7 +145,7 @@ $("deploy").onclick = async () => {
     try { code = await (await fetch("contracts/verdict_vault.py")).text(); if (!code.includes("class VerdictVault")) throw new Error("relative fetch failed"); }
     catch { code = await (await fetch(RAW_CONTRACT)).text(); }
     log("Deploying VerdictVault to Studionet… this can take a minute.");
-    const hash = await client.deployContract({ code, args: [] });
+    const estimate = await client.estimateTransactionFees(); const hash = await client.deployContract({ code, args: [], fees: { distribution: estimate.distribution, feeValue: estimate.feeValue } });
     log("Deploy transaction: " + hash + " | Waiting for acceptance…");
     const receipt = await client.waitForTransactionReceipt({ hash, status: ACCEPTED });
     contractAddress = receipt?.data?.contract_address || receipt?.data?.contractAddress || "";
@@ -168,7 +168,7 @@ $("resolve").onclick = async () => {
     log("Funding session account…");
     await fund();
     log("Submitting claim. Validators are fetching the evidence and judging…");
-    const hash = await client.writeContract({ address: contractAddress, functionName: "resolve_claim", args: [claim, evidence], value: 0n });
+    const estimate = await (client.estimateTransactionFeesForWrite ? client.estimateTransactionFeesForWrite() : client.estimateTransactionFees()); const hash = await client.writeContract({ address: contractAddress, functionName: "resolve_claim", args: [claim, evidence], value: 0n, fees: { distribution: estimate.distribution, feeValue: estimate.feeValue } });
     log("Transaction: " + hash + " | Waiting for validator consensus…");
     await client.waitForTransactionReceipt({ hash, status: ACCEPTED });
     log("Verdict accepted. Transaction: " + hash);
