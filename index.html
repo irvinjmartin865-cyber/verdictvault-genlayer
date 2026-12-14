@@ -83,12 +83,17 @@
   </footer>
 </main>
 
+<script>
+setTimeout(function(){var a=document.getElementById('account');if(a&&a.textContent==='Creating…'){document.getElementById('log').textContent='genlayer-js did not load. Check your connection and reload the page.';}},20000);
+</script>
 <script type="module">
-import { createClient, createAccount, chains, TransactionStatus } from "https://esm.sh/genlayer-js";
+import { createClient, createAccount } from "https://esm.sh/genlayer-js";
+import { studionet } from "https://esm.sh/genlayer-js/chains";
 
 // Address of the deployed VerdictVault contract on Studionet.
 const CONTRACT_ADDRESS = "";
 const RAW_CONTRACT = "https://raw.githubusercontent.com/irvinjmartin865-cyber/verdictvault-genlayer/main/contracts/verdict_vault.py";
+const ACCEPTED = "ACCEPTED";
 
 const $ = (id) => document.getElementById(id);
 const log = (msg) => { $("log").textContent = msg; };
@@ -96,7 +101,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 
 let contractAddress = CONTRACT_ADDRESS;
 const account = createAccount();
-const client = createClient({ chain: chains.studionet, account });
+const client = createClient({ chain: studionet, account });
 $("account").textContent = account.address;
 if (contractAddress) $("address").textContent = contractAddress;
 
@@ -141,12 +146,12 @@ $("deploy").onclick = async () => {
     catch { code = await (await fetch(RAW_CONTRACT)).text(); }
     log("Deploying VerdictVault to Studionet… this can take a minute.");
     const hash = await client.deployContract({ code, args: [] });
-    log("Deploy transaction: " + hash + "\nWaiting for acceptance…");
-    const receipt = await client.waitForTransactionReceipt({ hash, status: TransactionStatus.ACCEPTED });
+    log("Deploy transaction: " + hash + " | Waiting for acceptance…");
+    const receipt = await client.waitForTransactionReceipt({ hash, status: ACCEPTED });
     contractAddress = receipt?.data?.contract_address || receipt?.data?.contractAddress || "";
-    if (!contractAddress) { log("Deployed, but address not found in receipt:\n" + JSON.stringify(receipt, null, 2).slice(0, 3000)); return; }
+    if (!contractAddress) { log("Deployed, but address not found in receipt: " + JSON.stringify(receipt).slice(0, 3000)); return; }
     $("address").textContent = contractAddress;
-    log("Deployed VerdictVault at " + contractAddress + "\nTransaction: " + hash);
+    log("Deployed VerdictVault at " + contractAddress + " | Transaction: " + hash);
     await loadRecent();
   } catch (e) { log("Deploy failed: " + (e.message || e)); }
   finally { btn.disabled = false; }
@@ -164,8 +169,8 @@ $("resolve").onclick = async () => {
     await fund();
     log("Submitting claim. Validators are fetching the evidence and judging…");
     const hash = await client.writeContract({ address: contractAddress, functionName: "resolve_claim", args: [claim, evidence], value: 0n });
-    log("Transaction: " + hash + "\nWaiting for validator consensus…");
-    await client.waitForTransactionReceipt({ hash, status: TransactionStatus.ACCEPTED });
+    log("Transaction: " + hash + " | Waiting for validator consensus…");
+    await client.waitForTransactionReceipt({ hash, status: ACCEPTED });
     log("Verdict accepted. Transaction: " + hash);
     await loadRecent();
   } catch (e) { log("Resolve failed: " + (e.message || e)); }
